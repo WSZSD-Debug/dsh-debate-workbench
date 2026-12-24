@@ -8,7 +8,7 @@
 
 | 入口 | 在 DSH 里怎么用 |
 |---|---|
-| **斜杠菜单 `/workbench`** | 在输入框输入 `/` 就能在列表里看到中文标题「辩论备赛」+ 图标（与 `/context` 同一机制）。点选或回车弹出备赛动作面板（总览 / 智能引导 / 生成提纲 / 生成检索建议 / 共享资料 / 模拟开赛 2·4·8 轮 / 培训验证 / 复盘 / 导出 / 环境自检），支持搜索与 ↑↓ 选择，选中后直接在会话里以「命令」卡片显示结果。 |
+| **斜杠菜单 `/workbench`** | 在输入框输入 `/` 就能在列表里看到中文标题「辩论备赛」+ 图标（与 `/context` 同一机制）。在斜杠列表里直接列出常用备赛动作（总览 / 智能引导 / 生成提纲 / 模拟开赛 / 培训验证 / 复盘等），点选后把对应的 `/wb …` 命令填入输入框，再按一次回车即执行并在会话里显示「命令」结果卡片。 |
 | **参数命令 `/wb`** | Host 全局斜杠命令，支持传入任意工作台 CLI 参数，如 `/wb guide`、`/wb room list`、`/wb materials list`、`/wb outline generate`、`/wb --mock debate run --preset quick`。 |
 | **技能 `/debate-workbench`** | 输入 `/debate-workbench`（或在 `/` 列表里选 `debate-workbench`），把「第 0–8 步一步步备赛」的操作说明注入当前对话，DSH 里的 Agent 会按步骤带你完成整个闭环。 |
 | **模型工具 `debate_workbench`** | Agent 在对话里直接调用。参数 `args` 是工作台 CLI 参数数组（如 `["status"]`、`["guide"]`、`["outline","generate"]`、`["debate","run","--preset","quick"]`），可选 `mock:true` 离线演示、`room` 临时指定房间。 |
@@ -64,7 +64,7 @@ git clone https://github.com/WSZSD-Debug/debate-arena.git
    /wb room create "年轻人热衷于找搭子是一种社交降级" --side affirmative --format 华辩 --name "集训实战队"
    ```
 
-3. 再打开 `/workbench` 面板，依次点「生成论点提纲」→「生成检索建议」→（手动补资料用 `/wb materials add ...`）→「模拟开赛 · 快速 2 轮」→「培训验证」→「复盘」。
+3. 再依次执行 `/wb outline generate` → `/wb suggestions generate` →（手动补资料 `/wb materials add ...`）→ `/wb debate run --preset quick` → `/wb validate` → `/wb review`（也可在斜杠列表里选对应的「辩论备赛 · …」动作）。
 4. 如果想让 AI 讲解、替你填资料、结合辩论情况调整打法，直接输入 `/debate-workbench` 注入技能说明，剩下的用自然语言聊就行。
 
 ## 开发自测
