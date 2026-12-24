@@ -1,87 +1,56 @@
 # dsh-debate-workbench
 
-辩论备赛工作台（debate-arena）的 **DeepSeek-Harness（DSH）插件**：让你在 DSH 输入框里用斜杠命令一步步走完备赛闭环——**设定辩题 → 论点提纲 → 证据检索建议与共享资料 → 模拟开赛（模型辩手检索资料库、引用校验） → 培训验证（8 指标） → 复盘与导出**。不启动网站。
+辩论备赛（debate-arena）的 **DeepSeek-Harness（DSH）主面板插件**：交互参照「画廊」插件——安装后在 **DSH 左侧栏出现「辩论备赛」图标**，点开后**整个中间主区域变成备赛工作台面板**，一站式走完 **辩题 → 论点提纲 → 共享资料 → 模拟开赛 → 培训验证 → 复盘导出**。不用敲命令，也不用离开面板来回切窗口。
 
-![辩论备赛工作台示意：正反双方的对话气泡经由提纲、资料、模拟开赛连到培训验证与复盘](docs/preview.svg)
+![辩论备赛工作台示意](docs/preview.svg)
 
-## 它能做什么（入口一览）
+## 功能一览
 
-| 入口 | 在 DSH 里怎么用 |
-|---|---|
-| **斜杠菜单 `/workbench`** | 在输入框输入 `/` 就能在列表里看到中文标题「辩论备赛」+ 图标（与 `/context` 同一机制）。在斜杠列表里直接列出常用备赛动作（总览 / 智能引导 / 生成提纲 / 模拟开赛 / 培训验证 / 复盘等），点选后把对应的 `/wb …` 命令填入输入框，再按一次回车即执行并在会话里显示「命令」结果卡片。 |
-| **参数命令 `/wb`** | Host 全局斜杠命令，支持传入任意工作台 CLI 参数，如 `/wb guide`、`/wb room list`、`/wb materials list`、`/wb outline generate`、`/wb --mock debate run --preset quick`。 |
-| **技能 `/debate-workbench`** | 输入 `/debate-workbench`（或在 `/` 列表里选 `debate-workbench`），把「第 0–8 步一步步备赛」的操作说明注入当前对话，DSH 里的 Agent 会按步骤带你完成整个闭环。 |
-| **模型工具 `debate_workbench`** | Agent 在对话里直接调用。参数 `args` 是工作台 CLI 参数数组（如 `["status"]`、`["guide"]`、`["outline","generate"]`、`["debate","run","--preset","quick"]`），可选 `mock:true` 离线演示、`room` 临时指定房间。 |
-| **插件详情页** | 自带中英文标题/描述、图标和详情页配图。 |
+- **左栏入口 + 主面板**：左栏「辩论备赛」（英文界面 `Debate`）一键切换主区域；再点聊天会话即可回到对话。
+- **五个页签 + 顶栏工具**：
+  1. **总览与引导**：当前辩题、持方/赛制、5 维得分与就绪度进度条、建议下一步卡片（点击直达对应页签）；
+  2. **论点提纲**：生成 / 重新生成提纲，按论点卡片展示主张、机制、证据需求覆盖状态；
+  3. **共享资料**：表单添加资料（标题/链接/摘录/类型/可信度/是否核实）、一键标为核实、二次确认删除；
+  4. **模拟开赛**：快速 2 轮 / 标准 4 轮 / 全真 8 轮，按辩位展示发言，支持历史场次回看；
+  5. **验证与复盘**：运行 `validate` 查看 8 项指标得分与达标线对比、低分项回补动作，一键导出复盘 Markdown，附 `doctor` 环境信息。
+- **离线演示开关（`--mock`）**：开启后用假模型与假搜索在子进程里秒回，不花钱即可体验全流程（演示发言故意含一个编造的 `[S99]`，方便观察引用校验）。
+- **与 Agent 联动**：顶部「让 AI 帮我推进 →」按钮自动把当前房间状态和最近操作整理成提示发给当前会话 Agent；同时保留模型工具 `debate_workbench`、手输命令 `/wb`、技能 `/debate-workbench`。
 
-## 前置依赖（重要）
+## 前置依赖
 
-本插件是 **DSH 接入层**，真正干活的是 [`debate-arena`](https://github.com/WSZSD-Debug/debate-arena) 仓库里的终端备赛工作台（`workbench/cli.js`）。所以电脑上必须先有 `debate-arena` 仓库：
+本插件是 DSH 接入层，业务逻辑在 [`debate-arena`](https://github.com/WSZSD-Debug/debate-arena) 仓库里：
 
 ```bash
 git clone https://github.com/WSZSD-Debug/debate-arena.git
 ```
 
-运行环境：Node.js 22+（使用 DSH 内置 Electron 运行时也可）；需要备赛模型 Key 时由工作台自行从环境变量 / `debate-arena/backend/.env` 读取（插件本身不读取、不保存、不打印 Key）。
+需要 Node.js 22+。模型 Key 由工作台自行从环境变量 / `backend/.env` 读取，插件不存储、不打印 Key。
 
 ## 安装
 
-1. **在 DSH 桌面版里安装**
-   - 打开 **插件** 页 → **添加插件**，填写本仓库地址 `https://github.com/WSZSD-Debug/dsh-debate-workbench`；
-   - 或者在任意 DSH 会话里直接对 Agent 说：
-
-     > 用 `plugin_manager` 安装 `https://github.com/WSZSD-Debug/dsh-debate-workbench` 这个 bundle
-
-   插件不带安装脚本，无需 `allowBuilds` 审批。
-
-2. **告诉插件 `debate-arena` 仓库在哪**
-
-   如果插件目录恰好放在 `debate-arena/workbench/dsh-plugin/`，插件会自动识别；从 GitHub 单独安装时目录通常在 `$DSH_HOME/profiles/<profile>/node_modules/...`，需要指定路径（二选一）：
-
-   - 在 profile 的 `cordis.patch.yml` 中修改对应行：
+1. 在 DSH **插件 → 添加插件** 填本仓库地址 `https://github.com/WSZSD-Debug/dsh-debate-workbench`；或在会话里让 Agent 调 `plugin_manager` 的 `install_bundle` 安装该 URL。
+2. **告诉插件 `debate-arena` 仓库在哪**（二选一）：
+   - 编辑 profile 的 `cordis.patch.yml`，给插件行加 `config.repoRoot`：
 
      ```yaml
      - id: debate-workbench
        name: dsh-debate-workbench
        config:
-         repoRoot: 'E:/你的路径/debate-arena'   # 改成你的 debate-arena 根目录
+         repoRoot: 'E:/你的路径/debate-arena'
      ```
 
-   - 或设置环境变量 `DEBATE_ARENA_ROOT` 为 `debate-arena` 仓库绝对路径。
+   - 或设置环境变量 `DEBATE_ARENA_ROOT` 指向 `debate-arena` 目录。
+3. **完全退出并重新打开 DSH**（新增浏览器半包与左栏插槽需在启动时加载）。重启后左侧栏点「辩论备赛」即可使用。
 
-3. **让斜杠菜单立即生效**
-
-   在 DSH **插件** 页找到 `dsh-debate-workbench`，**关闭再开启一次**（或重启 DSH）。然后新建/打开一个会话，输入 `/` 即可看到「辩论备赛」。
-
-> 更新插件代码后同理：在插件页关闭再开启（或重启）即可重新加载 Host 与客户端代码。
-
-## 使用流程示例
-
-1. 在输入框输入 `/` → 选「辩论备赛」（或直接输 `/workbench` 回车）→ 在动作面板里选「环境自检 doctor」。
-2. 新建房间并指定持方：
-
-   ```text
-   /wb room create "年轻人热衷于找搭子是一种社交降级" --side affirmative --format 华辩 --name "集训实战队"
-   ```
-
-3. 再依次执行 `/wb outline generate` → `/wb suggestions generate` →（手动补资料 `/wb materials add ...`）→ `/wb debate run --preset quick` → `/wb validate` → `/wb review`（也可在斜杠列表里选对应的「辩论备赛 · …」动作）。
-4. 如果想让 AI 讲解、替你填资料、结合辩论情况调整打法，直接输入 `/debate-workbench` 注入技能说明，剩下的用自然语言聊就行。
-
-## 开发自测
+## 开发自测与同步
 
 ```bash
 npm test
-# 插件不在 debate-arena 仓库内时，设置 DEBATE_ARENA_ROOT 指定仓库以运行子进程测试：
+# 指定 debate-arena 路径可跑全部 12 项测试（含子进程 mock 端到端）：
 # PowerShell: $env:DEBATE_ARENA_ROOT = 'E:/path/to/debate-arena'
 ```
 
-测试使用离线 `--mock` 与临时目录，不联网、不消耗 API Key、不读写你的真实备赛数据。
-
-## 边界与注意
-
-- 提纲、检索建议、模拟辩手发言都是模型草稿，引用数据与出处必须人工核实。
-- 模拟开赛为顺序发言，不含真实计时与自由辩抢麦；验证报告是自动体检指标，不替代人工评委 rubric。
-- 工作台数据保存在 `debate-arena/backend/data/`，与 `debate-arena` 的 Web 版共享同一份 `prep-state.json`（不要两边同时大量写入）。
+> 本仓库由 `debate-arena` 的 `workbench/dsh-plugin/` 通过 `scripts/sync-plugin.mjs` 自动同步发布（README.md 为独立仓库说明），代码开发以 `debate-arena` 仓库为准。
 
 ## License
 
